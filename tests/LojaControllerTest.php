@@ -18,6 +18,7 @@ class LojaControllerTest extends WebTestCase
         $this->client = static::createClient();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
 
+        $this->em->getConnection()->executeStatement('DELETE FROM imagem_url');
         $this->em->getConnection()->executeStatement('DELETE FROM produto');
         $this->em->getConnection()->executeStatement('DELETE FROM categoria');
     }
@@ -62,6 +63,32 @@ class LojaControllerTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Móveis');
         self::assertSelectorTextContains('.loja-vitrine', 'Sofá Cama');
         self::assertSelectorTextNotContains('.loja-vitrine', 'iPhone 16');
+    }
+
+    public function testCardMostraImagemDoProduto(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria);
+        $produto->setImagemUrl('https://example.com/iphone.jpg');
+        $this->em->flush();
+
+        $this->client->request('GET', '/loja?categoria='.$categoria->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.produto-card img[src="https://example.com/iphone.jpg"]');
+        self::assertSelectorExists('.produto-card img[alt="iPhone 16"]');
+    }
+
+    public function testCardSemImagemMostraPlaceholder(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $this->criarProduto('iPhone 16', 'IPH16', $categoria);
+
+        $this->client->request('GET', '/loja?categoria='.$categoria->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.produto-card .imagem-placeholder');
+        self::assertSelectorNotExists('.produto-card img');
     }
 
     public function testCategoriaInexistenteRetorna404(): void

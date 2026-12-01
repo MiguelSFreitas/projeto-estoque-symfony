@@ -60,10 +60,14 @@
                 <article class="produto-card">
 
                     <div class="produto-imagem">
-                        <div class="imagem-placeholder">
-                            <span>▧</span>
-                            <small>Imagem do produto</small>
-                        </div>
+                        {% if p.imagem %}
+                            <img src="{{ p.imagem.url }}" alt="{{ p.nome }}" loading="lazy">
+                        {% else %}
+                            <div class="imagem-placeholder">
+                                <span>▧</span>
+                                <small>Imagem do produto</small>
+                            </div>
+                        {% endif %}
                     </div>
 
                     <div class="produto-informacoes">

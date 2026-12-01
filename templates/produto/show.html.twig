@@ -5,6 +5,12 @@
 {% block body %}
     <h1>{{ produto.nome }}</h1>
 
+    {% if produto.imagem %}
+        <p>
+            <img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}" style="max-width: 320px; max-height: 240px; border-radius: 8px;">
+        </p>
+    {% endif %}
+
     <table>
         <tbody>
             <tr><th>Código</th><td>{{ produto.codigo }}</td></tr>

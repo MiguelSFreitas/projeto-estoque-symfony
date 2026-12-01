@@ -13,6 +13,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints as Assert;
 
 class ProdutoType extends AbstractType
 {
@@ -35,6 +36,9 @@ class ProdutoType extends AbstractType
                 'label' => 'URL da imagem',
                 'required' => false,
                 'attr' => ['placeholder' => 'https://...'],
+                'constraints' => [
+                    new Assert\Url(message: 'Informe uma URL válida (ex.: https://...).'),
+                ],
             ])
             ->add('preco', NumberType::class, [
                 'label' => 'Preço (R$)',
