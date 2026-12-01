@@ -28,6 +28,9 @@ class Produto
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $descricao = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $imagemUrl = null;
+
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]
     #[Assert\NotBlank(message: 'Informe o preço.')]
     #[Assert\PositiveOrZero(message: 'O preço não pode ser negativo.')]
@@ -67,6 +70,9 @@ class Produto
 
     public function getDescricao(): ?string { return $this->descricao; }
     public function setDescricao(?string $descricao): static { $this->descricao = $descricao; return $this; }
+
+    public function getImagemUrl(): ?string { return $this->imagemUrl; }
+    public function setImagemUrl(?string $imagemUrl): static { $this->imagemUrl = $imagemUrl; return $this; }
 
     public function getPreco(): ?string { return $this->preco; }
     public function setPreco(string $preco): static { $this->preco = $preco; return $this; }
