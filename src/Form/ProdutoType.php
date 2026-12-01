@@ -31,6 +31,11 @@ class ProdutoType extends AbstractType
                 'label' => 'Descrição',
                 'required' => false,
             ])
+            ->add('imagemUrl', TextType::class, [
+                'label' => 'URL da imagem',
+                'required' => false,
+                'attr' => ['placeholder' => 'https://...'],
+            ])
             ->add('preco', NumberType::class, [
                 'label' => 'Preço (R$)',
                 'input' => 'string',
@@ -38,8 +43,12 @@ class ProdutoType extends AbstractType
                 'html5' => true,
                 'attr' => ['step' => '0.01', 'min' => '0'],
             ])
-            ->add('quantidade', IntegerType::class, ['label' => 'Quantidade em estoque'])
-            ->add('estoqueMinimo', IntegerType::class, ['label' => 'Estoque mínimo'])
+            ->add('quantidade', IntegerType::class, [
+                'label' => 'Quantidade em estoque',
+            ])
+            ->add('estoqueMinimo', IntegerType::class, [
+                'label' => 'Estoque mínimo',
+            ])
             ->add('ativo', CheckboxType::class, [
                 'label' => 'Ativo',
                 'required' => false,
@@ -48,6 +57,8 @@ class ProdutoType extends AbstractType
 
     public function configureOptions(OptionsResolver $resolver): void
     {
-        $resolver->setDefaults(['data_class' => Produto::class]);
+        $resolver->setDefaults([
+            'data_class' => Produto::class,
+        ]);
     }
 }
