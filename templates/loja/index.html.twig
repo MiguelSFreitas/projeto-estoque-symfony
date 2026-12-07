@@ -1,4 +1,3 @@
-
 {% extends 'base.html.twig' %}
 
 {% block title %}PeçaJá{% endblock %}
@@ -9,17 +8,14 @@
 
 <div class="loja-pagina">
 
-    {# Cabeçalho da loja #}
     <header class="loja-cabecalho">
         <div class="loja-cabecalho-conteudo">
             <div class="loja-marca">
-           
                 <h2>PeçaJá</h2>
             </div>
         </div>
     </header>
 
-    {# Navegação das categorias #}
     <nav class="loja-menu">
         <div class="loja-menu-conteudo">
             <ul>
@@ -42,7 +38,6 @@
         </div>
     </nav>
 
-    {# Área dos produtos #}
     <main class="loja-conteudo">
 
         <div class="loja-titulo">
@@ -60,14 +55,18 @@
                 <article class="produto-card">
 
                     <div class="produto-imagem">
-                        {% if p.imagem %}
-                            <img src="{{ p.imagem.url }}" alt="{{ p.nome }}" loading="lazy">
-                        {% else %}
-                            <div class="imagem-placeholder">
-                                <span>▧</span>
-                                <small>Imagem do produto</small>
-                            </div>
-                        {% endif %}
+                        <a href="{{ path('app_produto_show', {id: p.id}) }}">
+                            {% if p.imagem %}
+                                <img src="{{ p.imagem.url }}"
+                                     alt="{{ p.nome }}"
+                                     loading="lazy">
+                            {% else %}
+                                <div class="imagem-placeholder">
+                                    <span>▧</span>
+                                    <small>Imagem do produto</small>
+                                </div>
+                            {% endif %}
+                        </a>
                     </div>
 
                     <div class="produto-informacoes">
@@ -76,18 +75,20 @@
                             {{ p.categoria.nome }}
                         </small>
 
-                        <h3>{{ p.nome }}</h3>
+                        <h3>
+                            <a href="{{ path('app_produto_show', {id: p.id}) }}">
+                                {{ p.nome }}
+                            </a>
+                        </h3>
 
                         <strong class="produto-preco">
                             R$ {{ p.preco|number_format(2, ',', '.') }}
                         </strong>
 
-                        {# Depois do merge do Arthur, adicione:
                         <a class="produto-botao"
-                           href="{{ path('app_loja_produto', {id: p.id}) }}">
+                           href="{{ path('app_produto_show', {id: p.id}) }}">
                             Ver produto
                         </a>
-                        #}
 
                     </div>
 
