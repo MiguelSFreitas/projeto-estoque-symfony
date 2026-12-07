@@ -123,4 +123,9 @@ class Produto
     {
         return $this->quantidade <= $this->estoqueMinimo;
     }
+
+    public function isDisponivel(): bool
+    {
+        return $this->quantidade > 0;
+    }
 }

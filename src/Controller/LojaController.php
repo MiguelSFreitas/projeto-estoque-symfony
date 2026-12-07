@@ -2,8 +2,10 @@
 
 namespace App\Controller;
 
+use App\Entity\Produto;
 use App\Repository\CategoriaRepository;
 use App\Repository\ProdutoRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,5 +35,26 @@ final class LojaController extends AbstractController
             'categoria_atual' => $categoriaAtual,
             'produtos' => $produtos->vitrine($categoriaAtual),
         ]);
+    }
+
+    #[Route('/loja/produto/{id}/comprar', name: 'app_loja_comprar', methods: ['POST'])]
+    public function comprar(Produto $produto, Request $request, EntityManagerInterface $entityManager): Response
+    {
+        if (!$this->isCsrfTokenValid('comprar_produto_'.$produto->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Token CSRF inválido.');
+        }
+
+        if (!$produto->isAtivo() || !$produto->isDisponivel()) {
+            $this->addFlash('erro', sprintf('O produto "%s" está esgotado e não pode ser comprado.', (string) $produto->getNome()));
+
+            return $this->redirectToRoute('app_loja_index');
+        }
+
+        $produto->setQuantidade($produto->getQuantidade() - 1);
+        $entityManager->flush();
+
+        $this->addFlash('sucesso', sprintf('Compra registrada para "%s".', (string) $produto->getNome()));
+
+        return $this->redirectToRoute('app_loja_index');
     }
 }

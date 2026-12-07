@@ -72,9 +72,17 @@
 
                     <div class="produto-informacoes">
 
-                        <small class="produto-categoria">
-                            {{ p.categoria.nome }}
-                        </small>
+                        <div class="produto-topo">
+                            <small class="produto-categoria">
+                                {{ p.categoria.nome }}
+                            </small>
+
+                            {% if p.disponivel %}
+                                <span class="produto-selo produto-selo--disponivel">Disponível</span>
+                            {% else %}
+                                <span class="produto-selo produto-selo--esgotado">Esgotado</span>
+                            {% endif %}
+                        </div>
 
                         <h3>{{ p.nome }}</h3>
 
@@ -82,12 +90,16 @@
                             R$ {{ p.preco|number_format(2, ',', '.') }}
                         </strong>
 
-                        {# Depois do merge do Arthur, adicione:
-                        <a class="produto-botao"
-                           href="{{ path('app_loja_produto', {id: p.id}) }}">
-                            Ver produto
-                        </a>
-                        #}
+                        {% if p.disponivel %}
+                            <form method="post" action="{{ path('app_loja_comprar', {id: p.id}) }}" class="produto-compra-form">
+                                <input type="hidden" name="_token" value="{{ csrf_token('comprar_produto_' ~ p.id) }}">
+                                <button type="submit" class="produto-botao">Comprar</button>
+                            </form>
+                        {% else %}
+                            <button type="button" class="produto-botao produto-botao--indisponivel" disabled aria-disabled="true">
+                                Esgotado
+                            </button>
+                        {% endif %}
 
                     </div>
 
