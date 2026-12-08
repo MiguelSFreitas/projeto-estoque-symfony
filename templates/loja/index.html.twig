@@ -1,0 +1,111 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}PeçaJá{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block body %}
+
+<div class="loja-pagina">
+
+    <header class="loja-cabecalho">
+        <div class="loja-cabecalho-conteudo">
+            <div class="loja-marca">
+                <h2>PeçaJá</h2>
+            </div>
+        </div>
+    </header>
+
+    <nav class="loja-menu">
+        <div class="loja-menu-conteudo">
+            <ul>
+                <li>
+                    <a href="{{ path('app_loja_index') }}"
+                       class="{{ categoria_atual is null ? 'ativa' : '' }}">
+                        Todas
+                    </a>
+                </li>
+
+                {% for c in categorias %}
+                    <li>
+                        <a href="{{ path('app_loja_index', {categoria: c.id}) }}"
+                           class="{{ categoria_atual and categoria_atual.id == c.id ? 'ativa' : '' }}">
+                            {{ c.nome }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </nav>
+
+    <main class="loja-conteudo">
+
+        <div class="loja-titulo">
+            <h1>
+                {{ categoria_atual ? categoria_atual.nome : 'Todos os produtos' }}
+            </h1>
+
+            <span>{{ produtos|length }} produtos</span>
+        </div>
+
+        <section class="loja-vitrine">
+
+            {% for p in produtos %}
+
+                <article class="produto-card">
+
+                    <div class="produto-imagem">
+                        <a href="{{ path('app_produto_show', {id: p.id}) }}">
+                            {% if p.imagem %}
+                                <img src="{{ p.imagem.url }}"
+                                     alt="{{ p.nome }}"
+                                     loading="lazy">
+                            {% else %}
+                                <div class="imagem-placeholder">
+                                    <span>▧</span>
+                                    <small>Imagem do produto</small>
+                                </div>
+                            {% endif %}
+                        </a>
+                    </div>
+
+                    <div class="produto-informacoes">
+
+                        <small class="produto-categoria">
+                            {{ p.categoria.nome }}
+                        </small>
+
+                        <h3>
+                            <a href="{{ path('app_produto_show', {id: p.id}) }}">
+                                {{ p.nome }}
+                            </a>
+                        </h3>
+
+                        <strong class="produto-preco">
+                            R$ {{ p.preco|number_format(2, ',', '.') }}
+                        </strong>
+
+                        <a class="produto-botao"
+                           href="{{ path('app_produto_show', {id: p.id}) }}">
+                            Ver produto
+                        </a>
+
+                    </div>
+
+                </article>
+
+            {% else %}
+
+                <p class="loja-vazia">
+                    Nenhum produto nesta categoria.
+                </p>
+
+            {% endfor %}
+
+        </section>
+
+    </main>
+
+</div>
+
+{% endblock %}
