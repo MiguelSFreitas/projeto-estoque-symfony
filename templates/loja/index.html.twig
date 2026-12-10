@@ -6,10 +6,12 @@
 
 {% block body %}
 
-<div class="loja-pagina">
+<div class="loja-pagina"
+     data-controller="carrinho"
+     data-action="keydown.esc@window->carrinho#fechar">
 
     <header class="loja-cabecalho">
-        <div class="loja-cabecalho-conteudo">
+        <div class="loja-cabecalho-conteudo loja-cabecalho-linha">
             <div class="loja-marca">
                 <h2>PeçaJá</h2>
             </div>
@@ -54,8 +56,11 @@
 
                 <article class="produto-card">
 
-                    <div class="produto-imagem">
-                        <a href="{{ path('app_produto_show', {id: p.id}) }}">
+                    <a class="produto-card-link"
+                       href="{{ path('app_loja_produto', {id: p.id}) }}"
+                       aria-label="Ver {{ p.nome }}">
+
+                        <div class="produto-imagem">
                             {% if p.imagem %}
                                 <img src="{{ p.imagem.url }}"
                                      alt="{{ p.nome }}"
@@ -66,39 +71,31 @@
                                     <small>Imagem do produto</small>
                                 </div>
                             {% endif %}
-                        </a>
-                    </div>
-
-                    <div class="produto-informacoes">
-
-                        <div class="produto-topo">
-                            <small class="produto-categoria">
-                                {{ p.categoria.nome }}
-                            </small>
-
-                            {% if p.disponivel %}
-                                <span class="produto-selo produto-selo--disponivel">Disponível</span>
-                            {% else %}
-                                <span class="produto-selo produto-selo--esgotado">Esgotado</span>
-                            {% endif %}
                         </div>
 
-                        <h3>
-                            <a href="{{ path('app_produto_show', {id: p.id}) }}">
-                                {{ p.nome }}
-                            </a>
-                        </h3>
+                        <div class="produto-informacoes">
 
-                        <strong class="produto-preco">
-                            R$ {{ p.preco|number_format(2, ',', '.') }}
-                        </strong>
+                            <div class="produto-topo">
+                                <small class="produto-categoria">
+                                    {{ p.categoria.nome }}
+                                </small>
 
-                        <a class="produto-botao"
-                           href="{{ path('app_produto_show', {id: p.id}) }}">
-                            Ver produto
-                        </a>
+                                {% if p.disponivel %}
+                                    <span class="produto-selo produto-selo--disponivel">Disponível</span>
+                                {% else %}
+                                    <span class="produto-selo produto-selo--esgotado">Esgotado</span>
+                                {% endif %}
+                            </div>
 
-                    </div>
+                            <h3>{{ p.nome }}</h3>
+
+                            <strong class="produto-preco">
+                                R$ {{ p.preco|number_format(2, ',', '.') }}
+                            </strong>
+
+                        </div>
+
+                    </a>
 
                 </article>
 
@@ -113,6 +110,8 @@
         </section>
 
     </main>
+
+    {{ include('loja/_carrinho.html.twig') }}
 
 </div>
 

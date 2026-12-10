@@ -3,7 +3,9 @@
 namespace App\Controller;
 
 use App\Repository\ProdutoRepository;
+use App\Service\Carrinho;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -11,6 +13,10 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/carrinho')]
 class CarrinhoController extends AbstractController
 {
+    public function __construct(private readonly Carrinho $carrinho)
+    {
+    }
+
     #[Route('/adicionar/{id}', name: 'app_carrinho_adicionar', methods: ['POST'])]
     public function adicionar(
         int $id,
@@ -26,68 +32,83 @@ class CarrinhoController extends AbstractController
         $quantidade = max(1, $request->request->getInt('quantidade', 1));
 
         if ($quantidade > $produto->getQuantidade()) {
-            $this->addFlash('error', 'Quantidade maior que o estoque disponível.');
-            return $this->redirectToRoute('app_produto_show', ['id' => $id]);
+            return $this->respostaErro($request, 'Quantidade maior que o estoque disponível.', $id);
         }
 
         $carrinho = $request->getSession()->get('carrinho', []);
-
         $quantidadeAtual = $carrinho[$id] ?? 0;
 
         if ($quantidadeAtual + $quantidade > $produto->getQuantidade()) {
-            $this->addFlash('error', 'Não há estoque suficiente.');
-            return $this->redirectToRoute('app_produto_show', ['id' => $id]);
+            return $this->respostaErro($request, 'Não há estoque suficiente.', $id);
         }
 
-        $carrinho[$id] = $quantidadeAtual + $quantidade;
+        $this->carrinho->adicionar($request, $produto, $quantidade);
 
-        $request->getSession()->set('carrinho', $carrinho);
+        $mensagem = 'Produto adicionado ao carrinho!';
 
-        $this->addFlash('success', 'Produto adicionado ao carrinho!');
+        if ($this->querJson($request)) {
+            return $this->respostaCarrinho($request, $mensagem);
+        }
+
+        $this->addFlash('success', $mensagem);
 
         return $this->redirectToRoute('app_carrinho_index');
     }
 
     #[Route('', name: 'app_carrinho_index', methods: ['GET'])]
-    public function index(
-        Request $request,
-        ProdutoRepository $produtoRepository
-    ): Response {
-        $carrinho = $request->getSession()->get('carrinho', []);
-        $itens = [];
-        $total = 0;
+    public function index(Request $request): Response
+    {
+        return $this->render('carrinho/index.html.twig', $this->carrinho->resumo($request));
+    }
 
-        foreach ($carrinho as $id => $quantidade) {
-            $produto = $produtoRepository->find($id);
-
-            if (!$produto) {
-                continue;
-            }
-
-            $subtotal = (float) $produto->getPreco() * $quantidade;
-            $total += $subtotal;
-
-            $itens[] = [
-                'produto' => $produto,
-                'quantidade' => $quantidade,
-                'subtotal' => $subtotal,
-            ];
-        }
-
-        return $this->render('carrinho/index.html.twig', [
-            'itens' => $itens,
-            'total' => $total,
-        ]);
+    #[Route('/resumo', name: 'app_carrinho_resumo', methods: ['GET'])]
+    public function resumo(Request $request): JsonResponse
+    {
+        return $this->respostaCarrinho($request);
     }
 
     #[Route('/remover/{id}', name: 'app_carrinho_remover', methods: ['POST'])]
     public function remover(int $id, Request $request): Response
     {
-        $carrinho = $request->getSession()->get('carrinho', []);
-        unset($carrinho[$id]);
+        $this->carrinho->remover($request, $id);
 
-        $request->getSession()->set('carrinho', $carrinho);
+        if ($this->querJson($request)) {
+            return $this->respostaCarrinho($request, 'Produto removido do carrinho.');
+        }
 
         return $this->redirectToRoute('app_carrinho_index');
+    }
+
+    private function respostaErro(Request $request, string $mensagem, int $id): Response
+    {
+        if ($this->querJson($request)) {
+            return $this->json([
+                'ok' => false,
+                'mensagem' => $mensagem,
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $this->addFlash('error', $mensagem);
+
+        return $this->redirectToRoute('app_loja_produto', ['id' => $id]);
+    }
+
+    private function respostaCarrinho(Request $request, ?string $mensagem = null): JsonResponse
+    {
+        $resumo = $this->carrinho->resumo($request);
+
+        return $this->json([
+            'ok' => true,
+            'mensagem' => $mensagem,
+            'quantidade' => $resumo['quantidade'],
+            'total' => $resumo['total'],
+            'totalFormatado' => 'R$ '.number_format($resumo['total'], 2, ',', '.'),
+            'html' => $this->renderView('loja/_carrinho_lateral_itens.html.twig', $resumo),
+        ]);
+    }
+
+    private function querJson(Request $request): bool
+    {
+        return $request->isXmlHttpRequest() || 'json' === $request->getPreferredFormat();
     }
 }

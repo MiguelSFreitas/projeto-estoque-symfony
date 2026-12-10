@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Produto;
 use App\Repository\CategoriaRepository;
 use App\Repository\ProdutoRepository;
+use App\Service\Carrinho;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,6 +14,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class LojaController extends AbstractController
 {
+    public function __construct(private readonly Carrinho $carrinho)
+    {
+    }
+
     #[Route('/loja', name: 'app_loja_index', methods: ['GET'])]
     #[Route('/', name: 'app_home', methods: ['GET'])]
     public function index(
@@ -34,6 +39,20 @@ final class LojaController extends AbstractController
             'categorias' => $categorias->comTotalAtivos(),
             'categoria_atual' => $categoriaAtual,
             'produtos' => $produtos->vitrine($categoriaAtual),
+            ...$this->carrinho->resumo($request),
+        ]);
+    }
+
+    #[Route('/loja/produto/{id}', name: 'app_loja_produto', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function produto(Produto $produto, Request $request): Response
+    {
+        if (!$produto->isAtivo()) {
+            throw $this->createNotFoundException('Produto não encontrado.');
+        }
+
+        return $this->render('loja/produto.html.twig', [
+            'produto' => $produto,
+            ...$this->carrinho->resumo($request),
         ]);
     }
 

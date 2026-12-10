@@ -1,0 +1,36 @@
+{% if itens is empty %}
+    <p class="carrinho-lateral-vazio">
+        Seu carrinho está vazio.
+    </p>
+{% else %}
+    <ul class="carrinho-lateral-itens">
+        {% for item in itens %}
+            <li class="carrinho-lateral-item">
+
+                <div class="carrinho-lateral-item-imagem">
+                    {% if item.produto.imagem %}
+                        <img src="{{ item.produto.imagem.url }}"
+                             alt="{{ item.produto.nome }}">
+                    {% else %}
+                        <span>▧</span>
+                    {% endif %}
+                </div>
+
+                <div class="carrinho-lateral-item-info">
+                    <strong>{{ item.produto.nome }}</strong>
+                    <small>{{ item.quantidade }} × R$ {{ item.produto.preco|number_format(2, ',', '.') }}</small>
+                    <span>R$ {{ item.subtotal|number_format(2, ',', '.') }}</span>
+                </div>
+
+                <form method="post"
+                      action="{{ path('app_carrinho_remover', {id: item.produto.id}) }}"
+                      data-action="submit->carrinho#remover">
+                    <button type="submit" aria-label="Remover {{ item.produto.nome }}">
+                        ×
+                    </button>
+                </form>
+
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
