@@ -1,0 +1,59 @@
+{% if itens is empty %}
+    <p>Seu carrinho está vazio.</p>
+{% else %}
+    <table class="carrinho-tabela">
+        <thead>
+            <tr>
+                <th>Produto</th>
+                <th>Preço</th>
+                <th>Quantidade</th>
+                <th>Subtotal</th>
+                <th>Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in itens %}
+                <tr data-carrinho-item
+                    data-carrinho-id="{{ item.produto.id }}"
+                    data-carrinho-quantidade="{{ item.quantidade }}"
+                    data-carrinho-max="{{ item.produto.quantidade }}"
+                    data-carrinho-url="{{ path('app_carrinho_atualizar', {id: item.produto.id}) }}">
+
+                    <td>{{ item.produto.nome }}</td>
+                    <td>R$ {{ item.produto.preco|number_format(2, ',', '.') }}</td>
+                    <td>
+                        <div class="quantidade-controle quantidade-controle--mini">
+                            <button type="button"
+                                    data-action="carrinho#diminuirItem"
+                                    aria-label="Diminuir quantidade de {{ item.produto.nome }}"
+                                    {% if item.quantidade <= 1 %}disabled{% endif %}>
+                                −
+                            </button>
+
+                            <span class="quantidade-controle-valor">
+                                {{ item.quantidade }}
+                            </span>
+
+                            <button type="button"
+                                    data-action="carrinho#aumentarItem"
+                                    aria-label="Aumentar quantidade de {{ item.produto.nome }}"
+                                    {% if item.quantidade >= item.produto.quantidade %}disabled{% endif %}>
+                                +
+                            </button>
+                        </div>
+                    </td>
+                    <td>R$ {{ item.subtotal|number_format(2, ',', '.') }}</td>
+                    <td>
+                        <form method="post"
+                              action="{{ path('app_carrinho_remover', {id: item.produto.id}) }}"
+                              data-action="submit->carrinho#remover">
+                            <button type="submit">Remover</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>Total: R$ {{ total|number_format(2, ',', '.') }}</h2>
+{% endif %}
