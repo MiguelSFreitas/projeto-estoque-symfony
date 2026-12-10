@@ -14,8 +14,9 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class LojaController extends AbstractController
 {
-    public function __construct(private readonly Carrinho $carrinho)
-    {
+    public function __construct(
+        private readonly Carrinho $carrinho
+    ) {
     }
 
     #[Route('/loja', name: 'app_loja_index', methods: ['GET'])]
@@ -29,6 +30,7 @@ final class LojaController extends AbstractController
             'options' => ['min_range' => 1],
             'flags' => FILTER_NULL_ON_FAILURE,
         ]);
+
         $categoriaAtual = null !== $id ? $categorias->find($id) : null;
 
         if (null !== $id && null === $categoriaAtual) {
@@ -43,7 +45,12 @@ final class LojaController extends AbstractController
         ]);
     }
 
-    #[Route('/loja/produto/{id}', name: 'app_loja_produto', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route(
+        '/loja/produto/{id}',
+        name: 'app_loja_produto',
+        methods: ['GET'],
+        requirements: ['id' => '\d+']
+    )]
     public function produto(Produto $produto, Request $request): Response
     {
         if (!$produto->isAtivo()) {
@@ -56,24 +63,58 @@ final class LojaController extends AbstractController
         ]);
     }
 
-    #[Route('/loja/produto/{id}/comprar', name: 'app_loja_comprar', methods: ['POST'])]
-    public function comprar(Produto $produto, Request $request, EntityManagerInterface $entityManager): Response
-    {
-        if (!$this->isCsrfTokenValid('comprar_produto_'.$produto->getId(), (string) $request->request->get('_token'))) {
+    #[Route(
+        '/loja/produto/{id}/comprar',
+        name: 'app_loja_comprar',
+        methods: ['POST']
+    )]
+    public function comprar(
+        Produto $produto,
+        Request $request,
+        EntityManagerInterface $entityManager
+    ): Response {
+        // Apenas clientes podem finalizar compras.
+        if (
+            $this->isGranted('ROLE_ADMIN')
+            || !$this->isGranted('ROLE_CLIENTE')
+        ) {
+            throw $this->createAccessDeniedException(
+                'Apenas clientes podem realizar compras.'
+            );
+        }
+
+        if (!$this->isCsrfTokenValid(
+            'comprar_produto_'.$produto->getId(),
+            (string) $request->request->get('_token')
+        )) {
             throw $this->createAccessDeniedException('Token CSRF inválido.');
         }
 
         if (!$produto->isAtivo() || !$produto->isDisponivel()) {
-            $this->addFlash('erro', sprintf('O produto "%s" está esgotado e não pode ser comprado.', (string) $produto->getNome()));
+            $this->addFlash(
+                'erro',
+                sprintf(
+                    'O produto "%s" está esgotado e não pode ser comprado.',
+                    (string) $produto->getNome()
+                )
+            );
 
             return $this->redirectToRoute('app_loja_index');
         }
 
         $produto->setQuantidade($produto->getQuantidade() - 1);
+
         $entityManager->flush();
 
-        $this->addFlash('sucesso', sprintf('Compra registrada para "%s".', (string) $produto->getNome()));
+        $this->addFlash(
+            'sucesso',
+            sprintf(
+                'Compra registrada para "%s".',
+                (string) $produto->getNome()
+            )
+        );
 
         return $this->redirectToRoute('app_loja_index');
     }
 }
+
