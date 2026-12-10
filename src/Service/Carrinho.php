@@ -70,4 +70,18 @@ final class Carrinho
 
         $request->getSession()->set('carrinho', $carrinho);
     }
+
+    public function definir(Request $request, Produto $produto, int $quantidade): void
+    {
+        $carrinho = $request->getSession()->get('carrinho', []);
+        $id = (int) $produto->getId();
+
+        if ($quantidade <= 0) {
+            unset($carrinho[$id]);
+        } else {
+            $carrinho[$id] = $quantidade;
+        }
+
+        $request->getSession()->set('carrinho', $carrinho);
+    }
 }
