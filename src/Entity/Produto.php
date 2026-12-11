@@ -28,6 +28,10 @@ class Produto
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $descricao = null;
 
+    #[ORM\OneToOne(mappedBy: 'produto', targetEntity: ImagemUrl::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[Assert\Valid]
+    private ?ImagemUrl $imagem = null;
+
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]
     #[Assert\NotBlank(message: 'Informe o preço.')]
     #[Assert\PositiveOrZero(message: 'O preço não pode ser negativo.')]
@@ -68,6 +72,36 @@ class Produto
     public function getDescricao(): ?string { return $this->descricao; }
     public function setDescricao(?string $descricao): static { $this->descricao = $descricao; return $this; }
 
+    public function getImagem(): ?ImagemUrl { return $this->imagem; }
+
+    /**
+     * Propriedade "virtual" usada pelo formulário: o valor real fica em {@see ImagemUrl::$url}.
+     */
+    public function getImagemUrl(): ?string
+    {
+        return $this->imagem?->getUrl();
+    }
+
+    public function setImagemUrl(?string $imagemUrl): static
+    {
+        $imagemUrl = null !== $imagemUrl ? trim($imagemUrl) : null;
+
+        if (null === $imagemUrl || '' === $imagemUrl) {
+            $this->imagem = null;
+
+            return $this;
+        }
+
+        if (null === $this->imagem) {
+            $this->imagem = new ImagemUrl();
+            $this->imagem->setProduto($this);
+        }
+
+        $this->imagem->setUrl($imagemUrl);
+
+        return $this;
+    }
+
     public function getPreco(): ?string { return $this->preco; }
     public function setPreco(string $preco): static { $this->preco = $preco; return $this; }
 
@@ -88,5 +122,10 @@ class Produto
     public function isEstoqueBaixo(): bool
     {
         return $this->quantidade <= $this->estoqueMinimo;
+    }
+
+    public function isDisponivel(): bool
+    {
+        return $this->quantidade > 0;
     }
 }
