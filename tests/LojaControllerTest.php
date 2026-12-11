@@ -38,6 +38,17 @@ class LojaControllerTest extends WebTestCase
         self::assertSelectorTextContains('.loja-menu', 'Celulares');
     }
 
+    public function testVitrineMostraBannerDeDestaque(): void
+    {
+        $this->client->request('GET', '/loja');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('section.loja-banner img[src="/images/banner-loja.jpg"]');
+        self::assertSelectorTextContains('.loja-banner-texto', 'Ofertas da semana');
+        self::assertSelectorExists('.loja-banner-cta[href="#loja-produtos"]');
+        self::assertSelectorExists('main#loja-produtos');
+    }
+
     public function testRaizMostraLoja(): void
     {
         $categoria = $this->criarCategoria('Celulares');
