@@ -3,6 +3,8 @@
 namespace App\Tests;
 
 use App\Entity\Categoria;
+use App\Entity\ItemPedido;
+use App\Entity\Pedido;
 use App\Entity\Produto;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -18,6 +20,10 @@ class LojaControllerTest extends WebTestCase
         $this->client = static::createClient();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
 
+        $this->em->getConnection()->executeStatement('DELETE FROM item_pedido');
+        $this->em->getConnection()->executeStatement('DELETE FROM pedido');
+        $this->em->getConnection()->executeStatement('DELETE FROM endereco');
+        $this->em->getConnection()->executeStatement('DELETE FROM cliente');
         $this->em->getConnection()->executeStatement('DELETE FROM imagem_url');
         $this->em->getConnection()->executeStatement('DELETE FROM produto');
         $this->em->getConnection()->executeStatement('DELETE FROM categoria');
@@ -383,6 +389,123 @@ class LojaControllerTest extends WebTestCase
         self::assertStringContainsString('Seu carrinho está vazio', $dados['htmlPagina']);
     }
 
+    public function testCheckoutExigeCarrinhoComItens(): void
+    {
+        $this->client->request('GET', '/checkout');
+
+        self::assertResponseRedirects('/carrinho');
+    }
+
+    public function testCheckoutExibeFormularioEResumoDoPedido(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 2,
+        ]);
+
+        $this->client->request('GET', '/checkout');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Finalizar compra');
+        self::assertSelectorExists('form[name="checkout"]');
+        self::assertSelectorExists('input[name="checkout[nome]"]');
+        self::assertSelectorExists('input[name="checkout[email]"]');
+        self::assertSelectorExists('input[name="checkout[cep]"]');
+        self::assertSelectorExists('input[name="checkout[formaPagamento]"][value="pix"]');
+        self::assertSelectorTextContains('.checkout-resumo', 'iPhone 16');
+        self::assertSelectorTextContains('.checkout-resumo', 'R$ 200,00');
+    }
+
+    public function testCheckoutCriaPedidoERedirecionaParaConfirmacao(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 2,
+        ]);
+
+        $crawler = $this->client->request('GET', '/checkout');
+        $form = $crawler->selectButton('Finalizar pedido')->form($this->dadosCheckout());
+
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/checkout/confirmacao');
+
+        $this->client->followRedirect();
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Pedido confirmado!');
+        self::assertSelectorTextContains('.checkout-confirmacao', 'Maria Silva');
+        self::assertSelectorTextContains('.checkout-confirmacao', 'iPhone 16');
+        self::assertSelectorTextContains('.checkout-confirmacao', 'Pix');
+        self::assertSelectorTextContains('.checkout-confirmacao-total', 'R$ 200,00');
+
+        $this->em->clear();
+
+        $pedido = $this->em->getRepository(Pedido::class)->findOneBy([]);
+        self::assertNotNull($pedido);
+        self::assertSame('pix', $pedido->getFormaPagamento());
+        self::assertSame('200.00', $pedido->getValorTotal());
+        self::assertSame(3, $this->em->getRepository(Produto::class)->find($produto->getId())->getQuantidade());
+
+        $itens = $this->em->getRepository(ItemPedido::class)->findBy(['pedido' => $pedido]);
+        self::assertCount(1, $itens);
+        self::assertSame(2, $itens[0]->getQuantidade());
+        self::assertSame('100.00', $itens[0]->getValorUnitario());
+
+        $this->client->request('GET', '/carrinho');
+
+        self::assertSelectorTextContains('.carrinho-vazio', 'Seu carrinho está vazio');
+    }
+
+    public function testCheckoutNaoCriaPedidoComDadosInvalidos(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 1,
+        ]);
+
+        $crawler = $this->client->request('GET', '/checkout');
+        $form = $crawler->selectButton('Finalizar pedido')->form();
+
+        $this->client->submit($form);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.checkout-form-card', 'Informe seu nome.');
+        self::assertSelectorTextContains('.checkout-form-card', 'Selecione a forma de pagamento.');
+        self::assertCount(0, $this->em->getRepository(Pedido::class)->findAll());
+    }
+
+    public function testCheckoutBloqueiaPedidoSemEstoqueSuficiente(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 2,
+        ]);
+
+        $produto->setQuantidade(1);
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/checkout');
+        $form = $crawler->selectButton('Finalizar pedido')->form($this->dadosCheckout());
+
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/carrinho');
+
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('.alert-error', 'Não há estoque suficiente');
+        self::assertCount(0, $this->em->getRepository(Pedido::class)->findAll());
+    }
+
     public function testPaginaAdministrativaDeProdutoContinuaProtegida(): void
     {
         $categoria = $this->criarCategoria('Celulares');
@@ -391,6 +514,27 @@ class LojaControllerTest extends WebTestCase
         $this->client->request('GET', '/produto/'.$produto->getId());
 
         self::assertResponseRedirects('/login');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function dadosCheckout(): array
+    {
+        return [
+            'checkout[nome]' => 'Maria Silva',
+            'checkout[email]' => 'maria@example.com',
+            'checkout[telefone]' => '(11) 99999-9999',
+            'checkout[cpf]' => '123.456.789-00',
+            'checkout[cep]' => '01001-000',
+            'checkout[logradouro]' => 'Praça da Sé',
+            'checkout[numero]' => '100',
+            'checkout[complemento]' => 'Apto 12',
+            'checkout[bairro]' => 'Centro',
+            'checkout[cidade]' => 'São Paulo',
+            'checkout[uf]' => 'SP',
+            'checkout[formaPagamento]' => 'pix',
+        ];
     }
 
     private function criarCategoria(string $nome): Categoria

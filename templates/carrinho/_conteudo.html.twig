@@ -136,9 +136,9 @@
                     <strong>R$ {{ total|number_format(2, ',', '.') }}</strong>
                 </div>
 
-                <button type="button" class="produto-botao carrinho-finalizar" disabled title="Checkout em breve">
+                <a class="produto-botao carrinho-finalizar" href="{{ path('app_checkout_index') }}">
                     Finalizar compra
-                </button>
+                </a>
 
                 <p class="carrinho-resumo-nota">
                      Pagamento seguro • você poderá revisar seu pedido antes de confirmar.
