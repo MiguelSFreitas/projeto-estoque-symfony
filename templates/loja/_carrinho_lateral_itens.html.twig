@@ -5,7 +5,12 @@
 {% else %}
     <ul class="carrinho-lateral-itens">
         {% for item in itens %}
-            <li class="carrinho-lateral-item">
+            <li class="carrinho-lateral-item"
+                data-carrinho-item
+                data-carrinho-id="{{ item.produto.id }}"
+                data-carrinho-quantidade="{{ item.quantidade }}"
+                data-carrinho-max="{{ item.produto.quantidade }}"
+                data-carrinho-url="{{ path('app_carrinho_atualizar', {id: item.produto.id}) }}">
 
                 <div class="carrinho-lateral-item-imagem">
                     {% if item.produto.imagem %}
@@ -18,8 +23,31 @@
 
                 <div class="carrinho-lateral-item-info">
                     <strong>{{ item.produto.nome }}</strong>
-                    <small>{{ item.quantidade }} × R$ {{ item.produto.preco|number_format(2, ',', '.') }}</small>
-                    <span>R$ {{ item.subtotal|number_format(2, ',', '.') }}</span>
+                    <small>R$ {{ item.produto.preco|number_format(2, ',', '.') }} cada</small>
+
+                    <div class="quantidade-controle quantidade-controle--mini">
+                        <button type="button"
+                                data-action="carrinho#diminuirItem"
+                                aria-label="Diminuir quantidade de {{ item.produto.nome }}"
+                                {% if item.quantidade <= 1 %}disabled{% endif %}>
+                            −
+                        </button>
+
+                        <span class="quantidade-controle-valor">
+                            {{ item.quantidade }}
+                        </span>
+
+                        <button type="button"
+                                data-action="carrinho#aumentarItem"
+                                aria-label="Aumentar quantidade de {{ item.produto.nome }}"
+                                {% if item.quantidade >= item.produto.quantidade %}disabled{% endif %}>
+                            +
+                        </button>
+                    </div>
+
+                    <span class="carrinho-lateral-item-subtotal">
+                        R$ {{ item.subtotal|number_format(2, ',', '.') }}
+                    </span>
                 </div>
 
                 <form method="post"

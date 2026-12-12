@@ -607,6 +607,10 @@ body.carrinho-sem-scroll {
     animation: carrinho-conteudo-atualizado 0.35s ease;
 }
 
+.carrinho-pagina--atualizada {
+    animation: carrinho-conteudo-atualizado 0.35s ease;
+}
+
 @keyframes carrinho-conteudo-atualizado {
     0% { opacity: 0.4; transform: translateX(8px); }
     100% { opacity: 1; transform: translateX(0); }
@@ -1172,6 +1176,30 @@ body.carrinho-sem-scroll {
 .produto-compra-form .quantidade-controle input[type="number"]::-webkit-inner-spin-button {
     margin: 0;
     -webkit-appearance: none;
+}
+
+.quantidade-controle--mini {
+    margin-bottom: 0;
+    border-radius: 6px;
+}
+
+.quantidade-controle--mini button {
+    width: 30px;
+    height: 30px;
+    font-size: 15px;
+}
+
+.quantidade-controle--mini .quantidade-controle-valor {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 30px;
+    background: #fff;
+    border-right: 1px solid var(--border-color);
+    border-left: 1px solid var(--border-color);
+    font-size: 13px;
+    font-weight: 700;
 }
 
 .produto-compra-form .produto-botao {

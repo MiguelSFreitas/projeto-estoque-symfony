@@ -97,6 +97,58 @@ class CarrinhoController extends AbstractController
         return $this->respostaCarrinho($request);
     }
 
+    #[Route('/atualizar/{id}', name: 'app_carrinho_atualizar', methods: ['POST'])]
+    public function atualizar(
+        int $id,
+        Request $request,
+        ProdutoRepository $produtoRepository
+    ): Response {
+        $this->verificarAcessoCliente();
+
+        $produto = $produtoRepository->find($id);
+
+        if (!$produto || !$produto->isAtivo()) {
+            throw $this->createNotFoundException('Produto não encontrado.');
+        }
+
+        $carrinho = $request->getSession()->get('carrinho', []);
+
+        if (!array_key_exists($id, $carrinho)) {
+            throw $this->createNotFoundException('Produto não está no carrinho.');
+        }
+
+        $quantidade = $request->request->getInt('quantidade', 1);
+
+        if ($quantidade > $produto->getQuantidade()) {
+            $mensagem = 'Não há estoque suficiente para essa quantidade.';
+
+            if ($this->querJson($request)) {
+                return $this->json([
+                    'ok' => false,
+                    'mensagem' => $mensagem,
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            $this->addFlash('error', $mensagem);
+
+            return $this->redirectToRoute('app_carrinho_index');
+        }
+
+        $this->carrinho->definir($request, $produto, $quantidade);
+
+        $mensagem = $quantidade <= 0
+            ? 'Produto removido do carrinho.'
+            : 'Quantidade atualizada.';
+
+        if ($this->querJson($request)) {
+            return $this->respostaCarrinho($request, $mensagem);
+        }
+
+        $this->addFlash('success', $mensagem);
+
+        return $this->redirectToRoute('app_carrinho_index');
+    }
+
     #[Route('/remover/{id}', name: 'app_carrinho_remover', methods: ['POST'])]
     public function remover(int $id, Request $request): Response
     {
@@ -155,6 +207,10 @@ class CarrinhoController extends AbstractController
                 'loja/_carrinho_lateral_itens.html.twig',
                 $resumo
             ),
+            'htmlPagina' => $this->renderView(
+                'carrinho/_conteudo.html.twig',
+                $resumo
+            ),
         ]);
     }
 
@@ -164,4 +220,3 @@ class CarrinhoController extends AbstractController
             || 'json' === $request->getPreferredFormat();
     }
 }
-

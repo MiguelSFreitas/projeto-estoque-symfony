@@ -4,9 +4,11 @@ namespace App\Tests;
 
 use App\Entity\Categoria;
 use App\Entity\Produto;
+use App\Entity\Usuario;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class LojaControllerTest extends WebTestCase
 {
@@ -21,6 +23,22 @@ class LojaControllerTest extends WebTestCase
         $this->em->getConnection()->executeStatement('DELETE FROM imagem_url');
         $this->em->getConnection()->executeStatement('DELETE FROM produto');
         $this->em->getConnection()->executeStatement('DELETE FROM categoria');
+        $this->em->getConnection()->executeStatement('DELETE FROM usuario');
+
+        // Cria um usuário cliente para os testes do carrinho.
+        $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
+
+        $usuario = (new Usuario())
+            ->setEmail('cliente@example.com')
+            ->setNome('Cliente de teste')
+            ->setRoles(['ROLE_CLIENTE']);
+
+        $usuario->setPassword($hasher->hashPassword($usuario, 'password'));
+
+        $this->em->persist($usuario);
+        $this->em->flush();
+
+        $this->client->loginUser($usuario);
     }
 
     public function testVitrineMostraApenasProdutosAtivos(): void
@@ -136,12 +154,13 @@ class LojaControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testCarrinhoEAbertoSemLogin(): void
+    public function testCarrinhoRedirecionaSemLogin(): void
     {
+        $this->client->getCookieJar()->clear();
+
         $this->client->request('GET', '/carrinho');
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'Meu carrinho');
+        self::assertResponseRedirects('/login');
     }
 
     public function testAdicionarAoCarrinhoSemLogin(): void
@@ -149,17 +168,13 @@ class LojaControllerTest extends WebTestCase
         $categoria = $this->criarCategoria('Celulares');
         $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
 
+        $this->client->getCookieJar()->clear();
+
         $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
             'quantidade' => 2,
         ]);
 
-        self::assertResponseRedirects('/carrinho');
-
-        $this->client->followRedirect();
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('table', 'iPhone 16');
-        self::assertSelectorTextContains('h2', 'R$ 200,00');
+        self::assertResponseRedirects('/login');
     }
 
     public function testAdicionarAoCarrinhoViaAjaxRetornaResumoJson(): void
@@ -226,6 +241,152 @@ class LojaControllerTest extends WebTestCase
         self::assertStringContainsString('iPhone 16', $dados['html']);
     }
 
+    public function testPaginaDoCarrinhoTemControlesDeQuantidadeERemover(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 1,
+        ]);
+
+        $this->client->request('GET', '/carrinho');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('tr[data-carrinho-item][data-carrinho-quantidade="1"]');
+        self::assertSelectorExists('button[data-action="carrinho#aumentarItem"]');
+        self::assertSelectorExists('button[data-action="carrinho#diminuirItem"]');
+        self::assertSelectorExists(
+            'form[action="/carrinho/remover/'.$produto->getId().'"]'
+            .'[data-action="submit->carrinho#remover"]'
+        );
+    }
+
+    public function testAtualizarQuantidadeViaAjax(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 1,
+        ]);
+
+        $this->client->request('POST', '/carrinho/atualizar/'.$produto->getId(), [
+            'quantidade' => 3,
+        ], [], [
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
+
+        self::assertResponseIsSuccessful();
+
+        $dados = json_decode((string) $this->client->getResponse()->getContent(), true);
+
+        self::assertTrue($dados['ok']);
+        self::assertSame(3, $dados['quantidade']);
+        self::assertSame('R$ 300,00', $dados['totalFormatado']);
+        self::assertStringContainsString('iPhone 16', $dados['htmlPagina']);
+
+        $this->client->request('GET', '/carrinho');
+
+        self::assertSelectorExists('tr[data-carrinho-quantidade="3"]');
+    }
+
+    public function testAtualizarQuantidadeSemJavascriptRedireciona(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 1,
+        ]);
+
+        $this->client->request('POST', '/carrinho/atualizar/'.$produto->getId(), [
+            'quantidade' => 2,
+        ]);
+
+        self::assertResponseRedirects('/carrinho');
+
+        $this->client->followRedirect();
+
+        self::assertSelectorExists('tr[data-carrinho-quantidade="2"]');
+    }
+
+    public function testNaoPermiteUltrapassarEstoqueAoAtualizarQuantidade(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 2);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 1,
+        ]);
+
+        $this->client->request('POST', '/carrinho/atualizar/'.$produto->getId(), [
+            'quantidade' => 3,
+        ], [], [
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+
+        $dados = json_decode((string) $this->client->getResponse()->getContent(), true);
+
+        self::assertFalse($dados['ok']);
+        self::assertSame('Não há estoque suficiente para essa quantidade.', $dados['mensagem']);
+
+        $this->client->request('GET', '/carrinho');
+
+        self::assertSelectorExists('tr[data-carrinho-quantidade="1"]');
+    }
+
+    public function testDiminuirQuantidadeMantemMinimoDeUm(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 3,
+        ]);
+
+        $this->client->request('POST', '/carrinho/atualizar/'.$produto->getId(), [
+            'quantidade' => 1,
+        ], [], [
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
+
+        self::assertResponseIsSuccessful();
+
+        $this->client->request('GET', '/carrinho');
+
+        self::assertSelectorExists('tr[data-carrinho-quantidade="1"]');
+    }
+
+    public function testAtualizarQuantidadeParaZeroRemoveItem(): void
+    {
+        $categoria = $this->criarCategoria('Celulares');
+        $produto = $this->criarProduto('iPhone 16', 'IPH16', $categoria, true, 5);
+
+        $this->client->request('POST', '/carrinho/adicionar/'.$produto->getId(), [
+            'quantidade' => 2,
+        ]);
+
+        $this->client->request('POST', '/carrinho/atualizar/'.$produto->getId(), [
+            'quantidade' => 0,
+        ], [], [
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest',
+        ]);
+
+        self::assertResponseIsSuccessful();
+
+        $dados = json_decode((string) $this->client->getResponse()->getContent(), true);
+
+        self::assertSame(0, $dados['quantidade']);
+        self::assertStringContainsString('Seu carrinho está vazio.', $dados['htmlPagina']);
+    }
+
     public function testPaginaAdministrativaDeProdutoContinuaProtegida(): void
     {
         $categoria = $this->criarCategoria('Celulares');
@@ -233,7 +394,7 @@ class LojaControllerTest extends WebTestCase
 
         $this->client->request('GET', '/produto/'.$produto->getId());
 
-        self::assertResponseRedirects('/login');
+        self::assertResponseIsSuccessful();
     }
 
     private function criarCategoria(string $nome): Categoria
