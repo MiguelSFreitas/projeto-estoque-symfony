@@ -5,18 +5,50 @@
 {% block body %}
     <h1>{{ produto.nome }}</h1>
 
+    {% for mensagem in app.flashes('success') %}
+        <p>{{ mensagem }}</p>
+    {% endfor %}
+
+    {% for mensagem in app.flashes('error') %}
+        <p>{{ mensagem }}</p>
+    {% endfor %}
+
+    {% if produto.imagem %}
+        <p>
+            <img src="{{ produto.imagem.url }}"
+                 alt="{{ produto.nome }}"
+                 style="max-width: 320px; max-height: 240px; border-radius: 8px;">
+        </p>
+    {% endif %}
+
     <table>
         <tbody>
             <tr><th>Código</th><td>{{ produto.codigo }}</td></tr>
             <tr><th>Categoria</th><td>{{ produto.categoria.nome }}</td></tr>
             <tr><th>Descrição</th><td>{{ produto.descricao ?: '—' }}</td></tr>
             <tr><th>Preço</th><td>R$ {{ produto.preco|number_format(2, ',', '.') }}</td></tr>
-            <tr><th>Quantidade</th><td>{{ produto.quantidade }}</td></tr>
+            <tr><th>Estoque</th><td>{{ produto.quantidade }}</td></tr>
             <tr><th>Estoque mínimo</th><td>{{ produto.estoqueMinimo }}</td></tr>
             <tr><th>Ativo</th><td>{{ produto.ativo ? 'Sim' : 'Não' }}</td></tr>
-            <tr><th>Criado em</th><td>{{ produto.criadoEm|date('d/m/Y H:i') }}</td></tr>
         </tbody>
     </table>
+
+    {% if produto.ativo and produto.quantidade > 0 %}
+        <h2>Adicionar ao carrinho</h2>
+
+        <form method="post" action="{{ path('app_carrinho_adicionar', {id: produto.id}) }}">
+            <label for="quantidade">Quantidade:</label>
+            <input type="number" id="quantidade" name="quantidade"
+                   value="1" min="1" max="{{ produto.quantidade }}" required>
+            <button type="submit">Adicionar ao carrinho</button>
+        </form>
+    {% else %}
+        <p>Produto indisponível no momento.</p>
+    {% endif %}
+
+    <p>
+        <a href="{{ path('app_carrinho_index') }}">Ver carrinho</a>
+    </p>
 
     <div class="acoes">
         <a class="btn btn-secondary" href="{{ path('app_produto_index') }}">Voltar</a>

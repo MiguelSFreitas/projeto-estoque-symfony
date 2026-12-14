@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Meu carrinho{% endblock %}
+
+{% block body %}
+    <div class="carrinho-pagina"
+         data-controller="carrinho"
+         data-action="keydown.esc@window->carrinho#fechar">
+
+        <h1>Meu carrinho</h1>
+
+        <div data-carrinho-target="pagina">
+            {{ include('carrinho/_conteudo.html.twig') }}
+        </div>
+
+        <a href="{{ path('app_loja_index') }}">Continuar comprando</a>
+    </div>
+{% endblock %}

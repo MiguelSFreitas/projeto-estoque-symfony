@@ -12,15 +12,15 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 #[AsCommand(
     name: 'app:criar-usuario',
-    description: 'Add a short description for your command',
+    description: 'Criar um novo usuário cliente',
 )]
-class CriarUsuarioCommand{
-
-  public function __construct(
-    private UsuarioRepository $usuarioRepository,
-    private UserPasswordHasherInterface $hasher,
-  ) {}
-
+class CriarUsuarioCommand
+{
+    public function __construct(
+        private UsuarioRepository $usuarioRepository,
+        private UserPasswordHasherInterface $hasher,
+    ) {
+    }
 
     public function __invoke(
         SymfonyStyle $io,
@@ -28,19 +28,21 @@ class CriarUsuarioCommand{
         #[Argument('Senha')] string $senha,
         #[Argument('nome')] string $nome,
     ): int {
-
         $usuario = new Usuario();
         $usuario->setEmail($email);
         $usuario->setNome($nome);
-        $usuario->setRoles([$senha]);
+
+        // Todo usuário criado por este comando será cliente.
+        $usuario->setRoles(['ROLE_CLIENTE']);
 
         $hash = $this->hasher->hashPassword($usuario, $senha);
         $usuario->setPassword($hash);
 
         $this->usuarioRepository->salvar($usuario);
-        $io->writeln('Usuário criado!');
 
+        $io->success('Usuário cliente criado com sucesso!');
 
         return Command::SUCCESS;
     }
 }
+

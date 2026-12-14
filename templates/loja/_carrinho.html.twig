@@ -1,0 +1,68 @@
+<div class="carrinho-loja">
+
+    <button type="button"
+            class="carrinho-fixo"
+            data-action="carrinho#abrir"
+            data-carrinho-target="botao"
+            aria-label="Abrir carrinho"
+            title="Carrinho">
+
+        <img src="https://cdn-icons-png.flaticon.com/256/126/126510.png"
+             alt=""
+             width="20"
+             height="20">
+
+        <span class="carrinho-fixo-contador"
+              data-carrinho-target="contador"
+              {% if quantidade == 0 %}hidden{% endif %}>
+            {{ quantidade }}
+        </span>
+    </button>
+
+    <div class="carrinho-toast"
+         data-carrinho-target="toast"
+         role="status"
+         aria-live="polite"></div>
+
+    <div class="carrinho-lateral-overlay"
+         data-carrinho-target="overlay"
+         data-action="click->carrinho#fechar"></div>
+
+    <aside class="carrinho-lateral"
+           data-carrinho-target="painel"
+           aria-label="Carrinho"
+           aria-hidden="true">
+
+        <header class="carrinho-lateral-cabecalho">
+            <h2>Meu carrinho</h2>
+
+            <button type="button"
+                    class="carrinho-lateral-fechar"
+                    data-action="carrinho#fechar"
+                    data-carrinho-target="fecharBotao"
+                    aria-label="Fechar carrinho">
+                ×
+            </button>
+        </header>
+
+        <div class="carrinho-lateral-conteudo"
+             data-carrinho-target="conteudo">
+            {{ include('loja/_carrinho_lateral_itens.html.twig') }}
+        </div>
+
+        <footer class="carrinho-lateral-rodape">
+            <div class="carrinho-lateral-total">
+                <span>Total</span>
+                <strong data-carrinho-target="total">
+                    R$ {{ total|number_format(2, ',', '.') }}
+                </strong>
+            </div>
+
+            <a class="produto-botao" href="{{ path('app_carrinho_index') }}">
+                Ver carrinho completo
+            </a>
+        </footer>
+
+    </aside>
+
+</div>
